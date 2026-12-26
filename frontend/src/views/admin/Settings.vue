@@ -58,7 +58,6 @@ async function toggleRecommendReason() {
 
 <template>
   <div>
-    <h1 class="text-2xl font-bold text-slate-800 mb-6">系统管理</h1>
 
     <div v-if="loading" class="flex justify-center py-12">
       <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
@@ -66,7 +65,7 @@ async function toggleRecommendReason() {
 
     <div v-else class="max-w-3xl space-y-4">
       <!-- AI 智能摘要开关 -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <div class="bg-white rounded-xl border border-slate-200/90 p-6">
         <div class="flex items-start justify-between gap-6">
           <div class="min-w-0">
             <h2 class="font-semibold text-slate-800">AI 智能摘要自动生成</h2>
@@ -101,7 +100,7 @@ async function toggleRecommendReason() {
       </div>
 
       <!-- AI 推荐理由开关 -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <div class="bg-white rounded-xl border border-slate-200/90 p-6">
         <div class="flex items-start justify-between gap-6">
           <div class="min-w-0">
             <h2 class="font-semibold text-slate-800">AI 推荐理由</h2>

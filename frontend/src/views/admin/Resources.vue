@@ -109,7 +109,6 @@ function formatTimeAgo(dateStr: string): string {
 
 <template>
   <div>
-    <h1 class="text-2xl font-bold text-slate-800 mb-6">资源审核</h1>
 
     <!-- 状态筛选 -->
     <div class="flex items-center gap-2 mb-5">
@@ -140,7 +139,7 @@ function formatTimeAgo(dateStr: string): string {
       <div
         v-for="res in resources"
         :key="res.id"
-        class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow"
+        class="bg-white rounded-xl border border-slate-200/90 p-5 hover:border-slate-300 transition-colors"
       >
         <div class="flex items-start justify-between">
           <div class="flex-1 min-w-0">

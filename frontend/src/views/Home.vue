@@ -15,13 +15,13 @@ const loading = ref(true)
 const activeCategory = ref<number | null>(null)
 const categoryResources = ref<Resource[]>([])
 const categoryLoading = ref(false)
-const gradients = [
-  'from-blue-400 to-blue-600',
-  'from-green-400 to-emerald-600',
-  'from-purple-400 to-violet-600',
-  'from-amber-400 to-orange-600',
-  'from-red-400 to-rose-600',
-  'from-cyan-400 to-teal-600',
+const coverTones = [
+  { bg: 'bg-slate-100/90', icon: 'text-slate-400' },
+  { bg: 'bg-blue-50/80', icon: 'text-blue-400' },
+  { bg: 'bg-stone-100/90', icon: 'text-stone-400' },
+  { bg: 'bg-sky-50/80', icon: 'text-sky-500/70' },
+  { bg: 'bg-emerald-50/70', icon: 'text-emerald-500/70' },
+  { bg: 'bg-amber-50/70', icon: 'text-amber-500/70' },
 ]
 
 onMounted(async () => {
@@ -70,8 +70,8 @@ async function goToCategory(id: number | null) {
   }
 }
 
-function getGradient(index: number) {
-  return gradients[index % gradients.length]
+function getCoverTone(index: number) {
+  return coverTones[index % coverTones.length]
 }
 
 function normalizeRecommendations(data: any): Recommendation[] {
@@ -153,26 +153,29 @@ function formatTimeAgo(dateStr: string): string {
           <div
             v-for="(res, index) in categoryResources"
             :key="res.id"
-            class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
+            class="bg-white rounded-xl border border-slate-200/90 overflow-hidden hover:border-slate-300 hover:shadow-sm transition-all cursor-pointer"
             @click="goToResource(res.id)"
           >
-            <div class="h-32 bg-gradient-to-br flex items-center justify-center overflow-hidden" :class="getGradient(index)">
+            <div class="h-32 flex items-center justify-center overflow-hidden relative cover-pattern" :class="getCoverTone(index).bg">
               <img v-if="res.coverImageUrl" :src="res.coverImageUrl" :alt="res.title" class="w-full h-full object-cover" loading="lazy"/>
-              <svg v-else class="w-12 h-12 text-white opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              <svg v-else class="w-10 h-10" :class="getCoverTone(index).icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
               </svg>
+              <span v-if="res.category?.name" class="absolute top-2.5 left-2.5 text-[11px] font-medium bg-white/90 backdrop-blur-sm text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60">
+                {{ res.category.name }}
+              </span>
             </div>
-            <div class="p-3">
-              <h3 class="font-medium text-sm truncate">{{ res.title }}</h3>
-              <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ res.aiSummary || res.description }}</p>
-              <div class="flex items-center gap-1 mt-2">
-                <span v-for="tag in res.tags?.slice(0, 2)" :key="tag.id" class="text-xs bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded">
+            <div class="p-3.5">
+              <h3 class="font-medium text-sm text-slate-900 truncate">{{ res.title }}</h3>
+              <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">{{ res.aiSummary || res.description }}</p>
+              <div class="flex items-center gap-1.5 mt-2.5">
+                <span v-for="tag in res.tags?.slice(0, 2)" :key="tag.id" class="text-[11px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
                   {{ tag.name }}
                 </span>
               </div>
-              <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100">
                 <span class="text-xs text-slate-400 hover:text-primary-600 cursor-pointer transition-colors" @click.stop="goPublisher(res.publisher)">{{ res.publisher?.nickname || '已注销用户' }}</span>
-                <span class="text-xs text-slate-400 flex items-center gap-0.5">
+                <span class="text-xs text-slate-500 tabular-nums flex items-center gap-0.5">
                   <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                   </svg>
@@ -184,52 +187,48 @@ function formatTimeAgo(dateStr: string): string {
         </div>
       </section>
 
-      <!-- AI Recommendation Section -->
+      <!-- Personalized Recommendation Section -->
       <section v-if="recommendations.length > 0" class="mb-10">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
-            <div class="w-6 h-6 bg-gradient-to-br from-purple-500 to-primary-500 rounded-md flex items-center justify-center">
-              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-              </svg>
-            </div>
-            <h2 class="text-lg font-semibold">为你推荐</h2>
-            <span class="text-xs bg-purple-100 text-purple-600 px-2 py-0.5 rounded-full">AI 精选</span>
+            <svg class="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18zm0 0l2.12-6.88L21 12l-6.88-2.12L12 3l-2.12 6.88L3 12l6.88 2.12L12 21z" />
+            </svg>
+            <h2 class="text-base font-semibold tracking-tight text-slate-900">为你推荐</h2>
+            <span class="text-[11px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded font-medium">基于学习兴趣</span>
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div
             v-for="rec in recommendations"
             :key="rec.resource.id"
-            class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 hover:shadow-md transition-shadow cursor-pointer"
+            class="bg-white rounded-xl border border-slate-200/90 p-4 hover:border-slate-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
             @click="goToResource(rec.resource.id)"
           >
             <div class="flex items-start gap-3">
-              <div class="w-16 h-16 bg-gradient-to-br from-purple-100 to-primary-100 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
+              <div class="w-14 h-14 bg-slate-100 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden border border-slate-200/60">
                 <img v-if="rec.resource.coverImageUrl" :src="rec.resource.coverImageUrl" :alt="rec.resource.title" class="w-full h-full object-cover" loading="lazy"/>
-                <svg v-else class="w-8 h-8 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                <svg v-else class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
                 </svg>
               </div>
               <div class="flex-1 min-w-0">
-                <h3 class="font-medium text-sm truncate">{{ rec.resource.title }}</h3>
-                <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ rec.resource.aiSummary || rec.resource.description }}</p>
-                <div class="flex items-center gap-2 mt-2">
+                <h3 class="font-medium text-sm text-slate-900 truncate">{{ rec.resource.title }}</h3>
+                <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">{{ rec.resource.aiSummary || rec.resource.description }}</p>
+                <div class="flex items-center gap-1.5 mt-2">
                   <span
                     v-for="tag in rec.resource.tags?.slice(0, 2)"
                     :key="tag.id"
-                    class="text-xs bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded"
+                    class="text-[11px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded"
                   >
                     {{ tag.name }}
                   </span>
                 </div>
               </div>
             </div>
-            <div class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2">
-              <svg class="w-4 h-4 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-              </svg>
-              <p class="text-xs text-slate-500">{{ rec.recommendReason }}</p>
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-start gap-1.5">
+              <span class="text-[11px] font-medium text-primary-600 flex-shrink-0 mt-0.5">推荐理由</span>
+              <p class="text-xs text-slate-500 leading-relaxed">{{ rec.recommendReason }}</p>
             </div>
           </div>
         </div>
@@ -239,60 +238,63 @@ function formatTimeAgo(dateStr: string): string {
       <section class="mb-10">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
-            <svg class="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+            <svg class="w-5 h-5 text-slate-700" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
             </svg>
-            <h2 class="text-lg font-semibold">热门资源</h2>
+            <h2 class="text-base font-semibold tracking-tight text-slate-900">热门资源</h2>
           </div>
           <button
             @click="router.push({ name: 'Search', query: { sortBy: 'hot' } })"
-            class="text-sm text-primary-500 hover:text-primary-600"
+            class="text-xs font-medium text-slate-500 hover:text-primary-600 transition-colors"
           >
-            查看更多 &rarr;
+            查看全部
           </button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div
             v-for="(res, index) in hotResources"
             :key="res.id"
-            class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
+            class="bg-white rounded-xl border border-slate-200/90 overflow-hidden hover:border-slate-300 hover:shadow-sm transition-all cursor-pointer"
             @click="goToResource(res.id)"
           >
-            <div class="h-32 bg-gradient-to-br flex items-center justify-center overflow-hidden" :class="getGradient(index)">
+            <div class="h-32 flex items-center justify-center overflow-hidden relative cover-pattern" :class="getCoverTone(index).bg">
               <img v-if="res.coverImageUrl" :src="res.coverImageUrl" :alt="res.title" class="w-full h-full object-cover" loading="lazy"/>
-              <svg v-else class="w-12 h-12 text-white opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              <svg v-else class="w-10 h-10" :class="getCoverTone(index).icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
               </svg>
+              <span v-if="res.category?.name" class="absolute top-2.5 left-2.5 text-[11px] font-medium bg-white/90 backdrop-blur-sm text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60">
+                {{ res.category.name }}
+              </span>
             </div>
-            <div class="p-3">
-              <h3 class="font-medium text-sm truncate">{{ res.title }}</h3>
-              <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ res.aiSummary || res.description }}</p>
-              <div class="flex items-center gap-1 mt-2">
+            <div class="p-3.5">
+              <h3 class="font-medium text-sm text-slate-900 truncate">{{ res.title }}</h3>
+              <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">{{ res.aiSummary || res.description }}</p>
+              <div class="flex items-center gap-1.5 mt-2.5">
                 <span
                   v-for="tag in res.tags?.slice(0, 2)"
                   :key="tag.id"
-                  class="text-xs bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded"
+                  class="text-[11px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded"
                 >
                   {{ tag.name }}
                 </span>
               </div>
-              <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
-                <div class="flex items-center gap-1 cursor-pointer group" @click.stop="goPublisher(res.publisher)">
-                  <div class="w-5 h-5 bg-primary-100 rounded-full flex items-center justify-center group-hover:ring-2 group-hover:ring-primary-200 transition-all">
-                    <span class="text-[10px] font-medium text-primary-600">
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100">
+                <div class="flex items-center gap-1.5 cursor-pointer group" @click.stop="goPublisher(res.publisher)">
+                  <div class="w-5 h-5 bg-slate-100 rounded-full flex items-center justify-center group-hover:ring-2 group-hover:ring-primary-200 transition-all">
+                    <span class="text-[10px] font-medium text-slate-600">
                       {{ res.publisher?.nickname?.[0] || '用' }}
                     </span>
                   </div>
                   <span class="text-xs text-slate-500 group-hover:text-primary-600 transition-colors">{{ res.publisher?.nickname || '已注销用户' }}</span>
                 </div>
-                <div class="flex items-center gap-2 text-xs text-slate-400">
+                <div class="flex items-center gap-2.5 text-xs text-slate-400 tabular-nums">
                   <span class="flex items-center gap-0.5">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                     </svg>
                     {{ res.likeCount }}
                   </span>
-                  <span class="flex items-center gap-0.5">
+                  <span class="flex items-center gap-0.5 text-slate-500">
                     <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                     </svg>
@@ -308,45 +310,53 @@ function formatTimeAgo(dateStr: string): string {
       <!-- Latest Resources -->
       <section>
         <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-semibold">最新资源</h2>
+          <div class="flex items-center gap-2">
+            <svg class="w-5 h-5 text-slate-700" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <h2 class="text-base font-semibold tracking-tight text-slate-900">最新资源</h2>
+          </div>
           <button
             @click="router.push({ name: 'Search', query: { sortBy: 'latest' } })"
-            class="text-sm text-primary-500 hover:text-primary-600"
+            class="text-xs font-medium text-slate-500 hover:text-primary-600 transition-colors"
           >
-            查看更多 &rarr;
+            查看全部
           </button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div
             v-for="(res, index) in latestResources"
             :key="res.id"
-            class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
+            class="bg-white rounded-xl border border-slate-200/90 overflow-hidden hover:border-slate-300 hover:shadow-sm transition-all cursor-pointer"
             @click="goToResource(res.id)"
           >
-            <div class="h-32 bg-gradient-to-br flex items-center justify-center overflow-hidden" :class="getGradient(index + 3)">
+            <div class="h-32 flex items-center justify-center overflow-hidden relative cover-pattern" :class="getCoverTone(index + 3).bg">
               <img v-if="res.coverImageUrl" :src="res.coverImageUrl" :alt="res.title" class="w-full h-full object-cover" loading="lazy"/>
-              <svg v-else class="w-12 h-12 text-white opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+              <svg v-else class="w-10 h-10" :class="getCoverTone(index + 3).icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
               </svg>
+              <span v-if="res.category?.name" class="absolute top-2.5 left-2.5 text-[11px] font-medium bg-white/90 backdrop-blur-sm text-slate-600 px-2 py-0.5 rounded-md border border-slate-200/60">
+                {{ res.category.name }}
+              </span>
             </div>
-            <div class="p-3">
-              <h3 class="font-medium text-sm truncate">{{ res.title }}</h3>
-              <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ res.aiSummary || res.description }}</p>
-              <div class="flex items-center gap-1 mt-2">
+            <div class="p-3.5">
+              <h3 class="font-medium text-sm text-slate-900 truncate">{{ res.title }}</h3>
+              <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">{{ res.aiSummary || res.description }}</p>
+              <div class="flex items-center gap-1.5 mt-2.5">
                 <span
                   v-for="tag in res.tags?.slice(0, 2)"
                   :key="tag.id"
-                  class="text-xs bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded"
+                  class="text-[11px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded"
                 >
                   {{ tag.name }}
                 </span>
               </div>
-              <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100">
                 <span class="text-xs text-slate-400">{{ formatTimeAgo(res.createdAt) }}</span>
-                <span class="text-xs text-slate-400 flex items-center gap-0.5">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                <span class="text-xs text-slate-400 tabular-nums flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                   </svg>
                   {{ res.viewCount }}
                 </span>

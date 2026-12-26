@@ -26,6 +26,9 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -94,6 +97,7 @@ public class AdminController {
             @RequestParam(defaultValue = "10") int size) {
         IPage<Resource> result = resourceMapper.selectPage(new Page<>(page, size),
                 new QueryWrapper<Resource>().eq("status", "PENDING").orderByDesc("created_at"));
+        attachPublishers(result.getRecords());
         return Result.success(PageResult.from(result));
     }
 
@@ -107,7 +111,26 @@ public class AdminController {
             wrapper.eq("status", status);
         }
         IPage<Resource> result = resourceMapper.selectPage(new Page<>(page, size), wrapper);
+        attachPublishers(result.getRecords());
         return Result.success(PageResult.from(result));
+    }
+
+    /** Fill publisher nickname for admin audit cards/preview. */
+    private void attachPublishers(List<Resource> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        Set<Long> ids = records.stream().map(Resource::getPublisherId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        if (ids.isEmpty()) {
+            return;
+        }
+        Map<Long, User> users = userMapper.selectBatchIds(ids).stream()
+                .peek(u -> u.setPasswordHash(null))
+                .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
+        records.forEach(r -> {
+            if (r.getPublisherId() != null) r.setPublisher(users.get(r.getPublisherId()));
+        });
     }
 
     @PutMapping("/resources/{id}/audit")

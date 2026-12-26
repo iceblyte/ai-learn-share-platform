@@ -97,3 +97,9 @@ openspec/changes/
 # ==================== 构建产物 ====================
 backend/target/
 frontend/dist/
+
+# ==================== 答辩材料（本地私有，不提交到 GitHub） ====================
+docs/defense/
+
+# archify 答辩图表生成产物（本地私有）
+.archify/

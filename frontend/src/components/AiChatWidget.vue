@@ -393,7 +393,7 @@ async function loadOlderAnchored() {
     </Transition>
 
     <button
-      class="group flex h-14 w-14 cursor-move items-center justify-center overflow-hidden rounded-2xl shadow-xl shadow-slate-900/20 transition hover:-translate-y-0.5"
+      class="group flex h-14 w-14 cursor-move items-center justify-center overflow-hidden rounded-2xl shadow-lg shadow-slate-900/15 ring-1 ring-slate-900/5 transition hover:-translate-y-0.5"
       title="AI 学习助手"
       @pointerdown="startDrag"
       @click="toggleOpen"

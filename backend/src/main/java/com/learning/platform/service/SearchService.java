@@ -6,8 +6,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.learning.platform.common.PageResult;
 import com.learning.platform.entity.Category;
 import com.learning.platform.entity.Resource;
+import com.learning.platform.entity.User;
 import com.learning.platform.mapper.CategoryMapper;
 import com.learning.platform.mapper.ResourceMapper;
+import com.learning.platform.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -15,7 +17,11 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -24,6 +30,7 @@ public class SearchService {
 
     private final ResourceMapper resourceMapper;
     private final CategoryMapper categoryMapper;
+    private final UserMapper userMapper;
     private final RedisTemplate<String, Object> redisTemplate;
 
     private static final String HOT_KEY = "search:hot";
@@ -93,6 +100,7 @@ public class SearchService {
         }
 
         IPage<Resource> result = resourceMapper.selectPage(new Page<>(page, size), wrapper);
+        attachPublishers(result.getRecords());
 
         String primary = keywords.get(0);
         recordSearch(primary);
@@ -136,6 +144,7 @@ public class SearchService {
         }
 
         IPage<Resource> result = resourceMapper.selectPage(new Page<>(page, size), wrapper);
+        attachPublishers(result.getRecords());
 
         if (keyword != null && !keyword.isBlank()) {
             recordSearch(keyword);
@@ -237,5 +246,27 @@ public class SearchService {
             ids.addAll(getAllDescendantIds(child.getId()));
         }
         return ids;
+    }
+
+    /** Attach publisher profile (without password hash) so search cards don't fall back to "已注销用户". */
+    private void attachPublishers(List<Resource> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        Set<Long> ids = records.stream()
+                .map(Resource::getPublisherId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (ids.isEmpty()) {
+            return;
+        }
+        Map<Long, User> users = userMapper.selectBatchIds(ids).stream()
+                .peek(u -> u.setPasswordHash(null))
+                .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
+        for (Resource r : records) {
+            if (r.getPublisherId() != null) {
+                r.setPublisher(users.get(r.getPublisherId()));
+            }
+        }
     }
 }

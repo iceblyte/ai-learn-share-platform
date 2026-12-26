@@ -57,53 +57,57 @@ function handleLogout() {
 </script>
 
 <template>
-  <header class="bg-white shadow-sm sticky top-0 z-50">
+  <header class="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16">
+      <div class="flex items-center justify-between h-15 py-2.5">
         <!-- Logo -->
-        <router-link to="/" class="flex items-center gap-2">
-          <BrandMark class="h-8 w-8" />
-          <span class="text-lg font-bold text-slate-800 hidden sm:block">LearnShare AI</span>
+        <router-link to="/" class="flex items-center gap-2.5 group">
+          <BrandMark class="h-8 w-8 transition-transform group-hover:scale-[1.03]" />
+          <div class="hidden sm:flex flex-col leading-none">
+            <span class="text-[15px] font-semibold tracking-tight text-slate-900">LearnShare</span>
+            <span class="text-[10px] font-medium text-slate-400 tracking-wide mt-0.5">学习资源社区</span>
+          </div>
         </router-link>
 
         <!-- Search Bar（搜索页隐藏，避免与页面内搜索框重复） -->
-        <div v-if="!onSearchPage" class="flex-1 max-w-xl mx-8">
+        <div v-if="!onSearchPage" class="flex-1 max-w-lg mx-6">
           <div class="relative">
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="搜索学习资源，或输入自然语言描述..."
-              class="w-full pl-10 pr-12 py-2 border border-slate-300 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              placeholder="搜索教程、笔记，或用自然语言描述需求..."
+              class="w-full pl-9 pr-14 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors"
               @focus="router.push({ name: 'Search', query: searchQuery.trim() ? { q: searchQuery.trim() } : {} })"
               @keyup.enter="handleSearch"
             />
-            <svg class="absolute left-3 top-2.5 w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            <svg class="absolute left-3 top-2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7" />
+              <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
             </svg>
-            <span class="absolute right-3 top-2 text-xs bg-primary-100 text-primary-600 px-2 py-0.5 rounded-full font-medium">AI</span>
+            <span class="absolute right-2.5 top-1.5 text-[11px] text-slate-400 border border-slate-200 bg-white px-1.5 py-0.5 rounded font-medium">语义</span>
           </div>
         </div>
 
         <!-- Quick Actions -->
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2.5">
           <router-link
             to="/ai-chat"
-            class="inline-flex items-center gap-1.5 rounded-full border border-primary-200 bg-primary-50 px-3.5 py-1.5 text-sm font-medium text-primary-600 transition-colors hover:border-primary-300 hover:bg-primary-100"
-            title="AI 对话"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+            title="学习助手"
           >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h8M8 14h5m-9 6l2.4-3.2A2 2 0 017 16h10a2 2 0 002-2V6a2 2 0 00-2-2H7a2 2 0 00-2 2v14z"/>
+            <svg class="w-4 h-4 text-primary-600" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3.75h5.25M4.5 19.5l2.25-3h10.5A2.25 2.25 0 0019.5 14.25v-7.5A2.25 2.25 0 0017.25 4.5H6.75A2.25 2.25 0 004.5 6.75v12.75z" />
             </svg>
-            <span class="hidden sm:inline">AI 对话</span>
+            <span class="hidden sm:inline">学习助手</span>
           </router-link>
 
           <router-link
             v-if="userStore.isLoggedIn && userStore.isPublisher"
             to="/publish"
-            class="inline-flex items-center gap-1.5 rounded-full bg-primary-500 px-3.5 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary-600"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-700"
           >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5"/>
             </svg>
             <span class="hidden sm:inline">发布资源</span>
           </router-link>

@@ -66,7 +66,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/ai/chat/stream").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/resources/**", "/api/v1/categories/**", "/api/v1/tags/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/search/**").permitAll()
-                .requestMatchers("/api/v1/users/{id}").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/users/{id:[0-9]+}").permitAll()
                 // AI 助手公开账号信息（评论 @ 助手与头像渲染）
                 .requestMatchers(HttpMethod.GET, "/api/v1/config/ai-assistant").permitAll()
                 // 用户主页的公开只读子资源：粉丝列表/关注列表/已发布资源
@@ -78,10 +78,12 @@ public class SecurityConfig {
                 .requestMatchers("/files/**").permitAll()
                 // Admin endpoints
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                // Publisher endpoints
-                .requestMatchers(HttpMethod.POST, "/api/v1/resources/**").hasAnyRole("PUBLISHER", "ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/v1/resources/**").hasAnyRole("PUBLISHER", "ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/api/v1/resources/**").hasAnyRole("PUBLISHER", "ADMIN")
+                // Publisher endpoints：仅资源本身的创建/编辑/删除需要发布者角色，
+                // 不能用 /resources/** 一刀切——否则普通用户对资源的点赞、收藏、评分、
+                // 评论（POST /api/v1/resources/{id}/like 等）都会被 403 拦截。
+                .requestMatchers(HttpMethod.POST, "/api/v1/resources").hasAnyRole("PUBLISHER", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/resources/{id}").hasAnyRole("PUBLISHER", "ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/resources/{id}").hasAnyRole("PUBLISHER", "ADMIN")
                 // All other requests need authentication
                 .anyRequest().authenticated()
             )

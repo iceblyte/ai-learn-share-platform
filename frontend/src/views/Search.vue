@@ -14,6 +14,7 @@ const keyword = ref((route.query.q as string) || '')
 const isNlMode = ref(false)
 const results = ref<Resource[]>([])
 const total = ref(0)
+const matchedTotal = ref(0)
 const page = ref(1)
 const loading = ref(false)
 const categories = ref<Category[]>([])
@@ -101,7 +102,10 @@ async function handleSearch() {
       })
       const data = res.data.data as any
       results.value = data.results || []
-      total.value = data.total || results.value.length
+      // NL 搜索会按解析出的数量（如“前 5 个”）截断展示，计数以实际展示为准；
+      // 同时保留匹配总数，在文案里注明，避免“只展示 5 个却显示找到 7 个结果”的歧义
+      matchedTotal.value = data.total ?? results.value.length
+      total.value = results.value.length
       parsedIntent.value = data.parsedIntent || null
       syncIntentToFilters(parsedIntent.value)
     } else {
@@ -118,6 +122,7 @@ async function handleSearch() {
       const res = await searchApi.search(params)
       results.value = res.data.data.records
       total.value = res.data.data.total
+      matchedTotal.value = 0
     }
   } catch (e: any) {
     // 403 or auth errors on NL search
@@ -268,7 +273,7 @@ function getIntentValue(key: string, value: any): string {
           <svg class="absolute left-3 top-2.5 w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
           </svg>
-          <span v-if="isNlMode" class="absolute right-16 top-2 text-xs bg-purple-100 text-purple-600 px-2 py-0.5 rounded-full font-medium">AI</span>
+          <span v-if="isNlMode" class="absolute right-16 top-2 text-xs bg-primary-50 text-primary-700 px-2 py-0.5 rounded-full font-medium">AI</span>
           <button
             @click="submitSearch"
             class="absolute right-2 top-1.5 bg-primary-500 text-white px-3 py-1 rounded-full text-xs hover:bg-primary-600 transition-colors"
@@ -294,24 +299,24 @@ function getIntentValue(key: string, value: any): string {
     </div>
 
     <!-- AI Parsed Intent -->
-    <div v-if="parsedIntent" class="bg-gradient-to-r from-purple-50 to-primary-50 border border-purple-200 rounded-xl p-4 mb-6">
+    <div v-if="parsedIntent" class="bg-white border border-slate-200 rounded-xl p-4 mb-6">
       <div class="flex items-start gap-3">
-        <div class="w-8 h-8 bg-purple-500 rounded-lg flex items-center justify-center flex-shrink-0">
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+        <div class="w-8 h-8 bg-primary-50 rounded-lg flex items-center justify-center flex-shrink-0 text-primary-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
           </svg>
         </div>
-        <div>
-          <h3 class="text-sm font-semibold text-purple-800">AI 搜索解析</h3>
-          <p class="text-xs text-purple-600 mt-1">已将你的自然语言查询解析为以下结构化条件：</p>
+        <div class="min-w-0">
+          <h3 class="text-sm font-semibold text-slate-800">语义解析结果</h3>
+          <p class="text-xs text-slate-500 mt-1">已将你的自然语言查询解析为以下结构化条件：</p>
           <p v-if="parsedIntent.relaxed" class="text-xs text-amber-600 mt-1">严格条件无结果时已自动放宽筛选，优先保留核心关键词和排序。</p>
           <div class="flex flex-wrap items-center gap-2 mt-2">
             <span
               v-for="(value, key) in parsedIntent"
               :key="key"
-              class="inline-flex items-center gap-1 text-xs bg-white border border-purple-200 text-purple-700 px-2 py-1 rounded-md"
+              class="inline-flex items-center gap-1 text-xs bg-slate-50 border border-slate-200 text-slate-600 px-2 py-1 rounded-md"
             >
-              <span class="text-purple-400">{{ getIntentLabel(key as string) }}:</span>
+              <span class="text-slate-400">{{ getIntentLabel(key as string) }}:</span>
               {{ getIntentValue(key as string, value) }}
             </span>
           </div>
@@ -400,6 +405,7 @@ function getIntentValue(key: string, value: any): string {
         <div class="flex items-center justify-between mb-4">
           <p class="text-sm text-slate-500">
             找到 <span class="font-semibold text-slate-800">{{ total }}</span> 个结果
+            <span v-if="isNlMode && matchedTotal > results.length" class="ml-1 text-xs text-slate-400">（共匹配 {{ matchedTotal }} 条，已按解析数量展示前 {{ results.length }} 个）</span>
             <svg v-if="loading" class="inline-block w-3.5 h-3.5 ml-1 animate-spin text-primary-500 align-[-2px]" fill="none" viewBox="0 0 24 24">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
@@ -459,9 +465,9 @@ function getIntentValue(key: string, value: any): string {
             @click="goToResource(res.id)"
           >
             <div class="flex items-start gap-4">
-              <div class="w-20 h-20 rounded-lg bg-gradient-to-br from-primary-100 to-primary-200 flex items-center justify-center flex-shrink-0 overflow-hidden">
+              <div class="w-20 h-20 rounded-lg bg-slate-100 border border-slate-200/70 flex items-center justify-center flex-shrink-0 overflow-hidden">
                 <img v-if="res.coverImageUrl" :src="res.coverImageUrl" :alt="res.title" class="w-full h-full object-cover"/>
-                <svg v-else class="w-10 h-10 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg v-else class="w-9 h-9 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
               </div>

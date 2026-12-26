@@ -16,6 +16,8 @@ import com.learning.platform.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 import java.util.regex.Matcher;
@@ -102,15 +104,44 @@ public class CommentService {
         if (nicknames.isEmpty()) {
             return;
         }
+        boolean triggerAi = false;
+        for (String name : nicknames) {
+            if (AiAssistantService.NICKNAME.equalsIgnoreCase(name)
+                    || AiAssistantService.USERNAME.equalsIgnoreCase(name)) {
+                triggerAi = true;
+                break;
+            }
+        }
+        if (triggerAi) {
+            // 确保 AI 助手账号已初始化，并在当前事务提交后再异步触发，避免子线程查不到未提交评论
+            aiAssistantService.getAssistantUserId();
+            scheduleAiSummaryAfterCommit(comment.getResourceId(), comment.getId());
+        }
+
         List<User> mentioned = userMapper.selectList(new QueryWrapper<User>().in("nickname", nicknames));
         for (User user : mentioned) {
             if (aiAssistantService.isAssistantUser(user.getId())) {
-                // @ AI 助手 → 异步总结整篇资源与讨论（以回复形式落库）
-                aiAssistantService.summarizeAsReply(comment.getResourceId(), comment.getId());
+                if (!triggerAi) {
+                    scheduleAiSummaryAfterCommit(comment.getResourceId(), comment.getId());
+                    triggerAi = true;
+                }
                 continue;
             }
             notificationService.notify(user.getId(), Notification.TYPE_MENTION,
                     comment.getUserId(), comment.getResourceId(), comment.getId(), "在评论中提到了你");
+        }
+    }
+
+    private void scheduleAiSummaryAfterCommit(Long resourceId, Long triggerCommentId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    aiAssistantService.summarizeAsReply(resourceId, triggerCommentId);
+                }
+            });
+        } else {
+            aiAssistantService.summarizeAsReply(resourceId, triggerCommentId);
         }
     }
 

@@ -137,7 +137,7 @@ export interface ResourceCreateRequest {
 export interface Comment {
   id: number
   content: string
-  user: Pick<User, 'id' | 'nickname' | 'avatar'>
+  user: Pick<User, 'id' | 'nickname' | 'avatar' | 'username'>
   parentId: number | null
   replies?: Comment[]
   likeCount: number

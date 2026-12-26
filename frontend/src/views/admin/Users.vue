@@ -183,12 +183,11 @@ function formatTime(dateStr: string) {
 
 <template>
   <div>
-    <h1 class="text-2xl font-bold text-slate-800 mb-6">用户管理</h1>
 
     <!-- Pending Publisher Applications -->
     <div v-if="applications.length > 0" class="mb-6">
       <h2 class="text-lg font-semibold text-slate-700 mb-3">待审核发布者申请 ({{ applications.length }})</h2>
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 divide-y divide-slate-100">
+      <div class="bg-white rounded-xl border border-slate-200/90 divide-y divide-slate-100">
         <div v-for="app in applications" :key="app.id" class="p-4 flex items-center justify-between hover:bg-slate-50">
           <div class="flex items-center gap-3 flex-1 min-w-0">
             <div class="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">
@@ -241,7 +240,7 @@ function formatTime(dateStr: string) {
         </button>
       </div>
 
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-white rounded-xl border border-slate-200/90 overflow-hidden">
         <table class="w-full">
           <thead class="bg-slate-50">
             <tr>

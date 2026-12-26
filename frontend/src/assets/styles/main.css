@@ -4,9 +4,14 @@
 
 @layer base {
   body {
-    @apply text-slate-800 antialiased;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    @apply text-slate-800 antialiased bg-[#F7F8FA];
+    font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
   }
+}
+
+.cover-pattern {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+  background-size: 14px 14px;
 }
 
 @layer components {

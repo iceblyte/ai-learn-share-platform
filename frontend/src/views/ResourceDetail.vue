@@ -75,6 +75,14 @@ async function loadFollowState(publisherId: number) {
   } catch {}
 }
 
+/** 仅加载“我关注的人”，供评论 @ 选择器使用（发布者是自己时也要加载） */
+async function loadFollowingUsers() {
+  try {
+    const listRes = await userApi.getFollowingList()
+    followedUsers.value = listRes.data.data || []
+  } catch {}
+}
+
 async function handleToggleFollow() {
   const pid = (resource.value as any)?.publisherId
   if (!pid || followToggling.value) return
@@ -125,10 +133,12 @@ async function loadResource() {
         favorited.value = intRes.data.data.favorited
         myRating.value = intRes.data.data.myRating || 0
       } catch {}
-      // 关注状态与 @ 选择器数据源（非发布者本人时）
+      // 关注状态与 @ 选择器数据源：发布者是自己时也要加载我关注的人，否则 @ 列表只剩 AI 助手
       const pid = (resRes.data.data as any)?.publisherId
       if (pid && userStore.userInfo?.id !== pid) {
         loadFollowState(pid)
+      } else {
+        loadFollowingUsers()
       }
     }
 
@@ -178,6 +188,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (aiReplyPollTimer) clearTimeout(aiReplyPollTimer)
   document.removeEventListener('selectionchange', handleSelectionChange)
   window.removeEventListener('scroll', handleScrollSpy)
   clearPageContext()
@@ -305,20 +316,65 @@ async function handleShare() {
   }
 }
 
+let aiReplyPollTimer: ReturnType<typeof setTimeout> | null = null
+
+function mentionsAiAssistant(content: string): boolean {
+  return /@(ai助手|ai_assistant)/i.test(content)
+}
+
+function hasAiReplyUnder(list: Comment[], targetId: number): boolean {
+  for (const node of list) {
+    if (node.id === targetId) {
+      return !!node.replies?.some(r => r.user?.username === 'ai_assistant' || r.user?.nickname === 'AI助手')
+    }
+    if (node.replies?.length && hasAiReplyUnder(node.replies, targetId)) {
+      return true
+    }
+  }
+  return false
+}
+
+function pollForAiReply(triggerCommentId: number, attemptsLeft = 12) {
+  if (aiReplyPollTimer) clearTimeout(aiReplyPollTimer)
+  if (attemptsLeft <= 0) return
+  aiReplyPollTimer = setTimeout(async () => {
+    try {
+      const comRes = await commentApi.getList(id.value)
+      const records: Comment[] = comRes.data.data.records
+      if (hasAiReplyUnder(records, triggerCommentId)) {
+        comments.value = records
+        if (resource.value) {
+          resource.value.commentCount = (resource.value.commentCount || 0) + 1
+        }
+        toast.value?.show('AI助手已完成总结回复', 'success')
+        return
+      }
+    } catch {}
+    pollForAiReply(triggerCommentId, attemptsLeft - 1)
+  }, 2500)
+}
+
 async function submitComment() {
   if (!userStore.isLoggedIn) {
     toast.value?.show('请先登录后再评论', 'warning')
     return
   }
-  if (!newComment.value.trim()) return
+  const content = newComment.value.trim()
+  if (!content) return
   try {
-    const res = await commentApi.create(id.value, newComment.value)
-    comments.value.unshift(res.data.data)
+    const res = await commentApi.create(id.value, content)
+    const created: Comment = res.data.data
+    comments.value.unshift(created)
     newComment.value = ''
     if (resource.value) {
       resource.value.commentCount = (resource.value.commentCount || 0) + 1
     }
-    toast.value?.show('评论成功', 'success')
+    if (mentionsAiAssistant(content)) {
+      toast.value?.show('评论成功，AI助手正在生成总结回复...', 'success')
+      pollForAiReply(created.id)
+    } else {
+      toast.value?.show('评论成功', 'success')
+    }
   } catch (error: any) {
     toast.value?.show(error?.message || '评论失败', 'error')
   }
@@ -348,15 +404,22 @@ async function submitReply(parentId: number, content: string) {
     toast.value?.show('请先登录后再回复', 'warning')
     return
   }
-  if (!content.trim()) return
+  const trimmed = content.trim()
+  if (!trimmed) return
   try {
-    const res = await commentApi.create(id.value, content.trim(), parentId)
+    const res = await commentApi.create(id.value, trimmed, parentId)
+    const created: Comment = res.data.data
     // 直接挂到被回复的评论下（多级嵌套），不再拼接"回复 @昵称"前缀
-    insertReply(comments.value, parentId, res.data.data)
+    insertReply(comments.value, parentId, created)
     if (resource.value) {
       resource.value.commentCount = (resource.value.commentCount || 0) + 1
     }
-    toast.value?.show('回复成功', 'success')
+    if (mentionsAiAssistant(trimmed)) {
+      toast.value?.show('回复成功，AI助手正在生成总结回复...', 'success')
+      pollForAiReply(created.id)
+    } else {
+      toast.value?.show('回复成功', 'success')
+    }
   } catch (error: any) {
     toast.value?.show(error?.message || '回复失败', 'error')
   }
@@ -413,11 +476,11 @@ function getAvatarUrl(user: any): string | null {
               <div>
                 <h1 class="text-2xl font-bold">{{ resource.title }}</h1>
                 <div class="flex items-center gap-3 mt-3">
-                  <span class="text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded">{{ resource.category?.name }}</span>
+                  <span class="text-xs bg-primary-50 text-primary-700 px-2 py-0.5 rounded">{{ resource.category?.name }}</span>
                   <span
                     v-for="tag in resource.tags"
                     :key="tag.id"
-                    class="text-xs bg-purple-100 text-purple-600 px-2 py-0.5 rounded"
+                    class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded"
                   >
                     {{ tag.name }}
                   </span>
@@ -499,16 +562,16 @@ function getAvatarUrl(user: any): string | null {
           </div>
 
           <!-- AI Summary -->
-          <div v-if="resource.aiSummary" class="bg-gradient-to-r from-purple-50 to-primary-50 border border-purple-200 rounded-xl p-5 mb-4">
+          <div v-if="resource.aiSummary" class="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-4">
             <div class="flex items-start gap-3">
-              <div class="w-8 h-8 bg-purple-500 rounded-lg flex items-center justify-center flex-shrink-0">
-                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              <div class="w-8 h-8 bg-white border border-slate-200 rounded-lg flex items-center justify-center flex-shrink-0 text-primary-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h7.5m-7.5 4.5h7.5m-7.5 4.5h4.5M6 3.75h12A2.25 2.25 0 0120.25 6v12A2.25 2.25 0 0118 20.25H6A2.25 2.25 0 013.75 18V6A2.25 2.25 0 016 3.75z" />
                 </svg>
               </div>
-              <div>
-                <h3 class="text-sm font-semibold text-purple-800">AI 智能摘要</h3>
-                <p class="text-sm text-purple-700 mt-1">{{ resource.aiSummary }}</p>
+              <div class="min-w-0">
+                <h3 class="text-sm font-semibold text-slate-800">内容摘要</h3>
+                <p class="text-sm text-slate-600 mt-1 leading-relaxed">{{ resource.aiSummary }}</p>
               </div>
             </div>
           </div>
@@ -700,8 +763,8 @@ function getAvatarUrl(user: any): string | null {
             <!-- Related Recommendations -->
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
               <div class="flex items-center gap-2 mb-4">
-                <svg class="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                <svg class="w-4 h-4 text-primary-600" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
                 </svg>
                 <h3 class="text-sm font-semibold">相关推荐</h3>
               </div>

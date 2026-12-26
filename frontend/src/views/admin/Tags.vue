@@ -70,7 +70,6 @@ function startEdit(tag: Tag) {
 <template>
   <div>
     <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-bold text-slate-800">标签管理</h1>
       <button
         @click="showAdd = !showAdd"
         class="bg-primary-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-primary-600 transition-colors"
@@ -80,7 +79,7 @@ function startEdit(tag: Tag) {
     </div>
 
     <!-- Add Form -->
-    <div v-if="showAdd" class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-4">
+    <div v-if="showAdd" class="bg-white rounded-xl border border-slate-200/90 p-4 mb-4">
       <div class="flex gap-3">
         <input
           v-model="newName"
@@ -97,7 +96,7 @@ function startEdit(tag: Tag) {
       <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
     </div>
 
-    <div v-else class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+    <div v-else class="bg-white rounded-xl border border-slate-200/90 p-4">
       <div class="flex flex-wrap gap-2">
         <span
           v-for="tag in tags"

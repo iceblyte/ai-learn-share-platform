@@ -44,7 +44,7 @@ const TYPE_META: Record<string, { text: string; cls: string }> = {
   FAVORITE: { text: '收藏', cls: 'bg-amber-100 text-amber-700' },
   COMMENT: { text: '评论', cls: 'bg-green-100 text-green-700' },
   REPLY: { text: '回复', cls: 'bg-green-100 text-green-700' },
-  MENTION: { text: '提及', cls: 'bg-purple-100 text-purple-700' },
+  MENTION: { text: '提及', cls: 'bg-primary-50 text-primary-700' },
   AI_SUMMARY: { text: 'AI', cls: 'bg-primary-100 text-primary-700' },
 }
 

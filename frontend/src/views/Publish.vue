@@ -671,17 +671,17 @@ function handlePreview() {
       </div>
 
       <!-- AI Summary Preview（管理后台关闭自动摘要后隐藏） -->
-      <div v-if="summaryAutoEnabled" class="bg-gradient-to-r from-purple-50 to-primary-50 border border-purple-200 rounded-xl p-4">
+      <div v-if="summaryAutoEnabled" class="bg-slate-50 border border-slate-200 rounded-xl p-4">
         <div class="flex items-center gap-2 mb-2">
-          <div class="w-5 h-5 bg-purple-500 rounded flex items-center justify-center">
-            <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          <div class="w-5 h-5 bg-white border border-slate-200 rounded flex items-center justify-center text-primary-600">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h7.5m-7.5 4.5h7.5m-7.5 4.5h4.5" />
             </svg>
           </div>
-          <span class="text-xs font-semibold text-purple-700">AI 智能摘要</span>
-          <span class="text-xs text-purple-500">(发布后自动生成)</span>
+          <span class="text-xs font-semibold text-slate-700">内容摘要</span>
+          <span class="text-xs text-slate-400">（发布后自动生成）</span>
         </div>
-        <p class="text-sm text-slate-500">发布资源后，AI 将自动分析您的描述内容，生成约 100 字的精准摘要，帮助其他用户快速了解资源内容。</p>
+        <p class="text-sm text-slate-500">发布资源后，系统将自动分析您的描述内容，生成约 100 字的摘要，帮助其他用户快速了解资源内容。</p>
       </div>
 
       <!-- Submit -->
